@@ -4,6 +4,9 @@ import Email from '../models/Email.js';
 import { jwtAuth, fetchPublicKey } from '../middleware/jwtAuth.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
 import { reportException } from '../services/exception.service.js';
+import { queryLogs } from '../log_buffer.js';
+
+const VALID_LOG_LEVELS = new Set(['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL']);
 
 const router = Router();
 
@@ -92,6 +95,43 @@ router.post('/emails', async (req, res) => {
     await reportException(error, { route: 'POST /admin/emails' });
     res.status(500).json({ error: 'Internal Server Error', message: error.message });
   }
+});
+
+/**
+ * GET /admin/logs
+ * Returns recent in-memory log entries, optionally filtered by time window and level.
+ */
+router.get('/logs', (req, res) => {
+  const minutes = parseFloat(req.query.minutes ?? '5');
+  const level = req.query.level ? String(req.query.level).toUpperCase() : null;
+  const limit = parseInt(req.query.limit ?? '200', 10);
+  const offset = parseInt(req.query.offset ?? '0', 10);
+
+  if (isNaN(minutes) || minutes < 0.1 || minutes > 1440) {
+    return res.status(400).json({ error: 'Bad Request', message: 'minutes must be between 0.1 and 1440' });
+  }
+  if (level && !VALID_LOG_LEVELS.has(level)) {
+    return res.status(400).json({
+      error: 'Bad Request',
+      message: `level must be one of: ${[...VALID_LOG_LEVELS].join(', ')}`,
+    });
+  }
+  if (isNaN(limit) || limit < 1 || limit > 1000) {
+    return res.status(400).json({ error: 'Bad Request', message: 'limit must be between 1 and 1000' });
+  }
+  if (isNaN(offset) || offset < 0) {
+    return res.status(400).json({ error: 'Bad Request', message: 'offset must be >= 0' });
+  }
+
+  const { logs, total } = queryLogs(minutes, level, limit, offset);
+
+  res.json({
+    status: 'ok',
+    total,
+    returned: logs.length,
+    query: { minutes, level: level ?? null, limit, offset },
+    logs,
+  });
 });
 
 /**
