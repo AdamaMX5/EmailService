@@ -1,9 +1,35 @@
 import express from 'express';
+import cors from 'cors';
 import emailRoutes from './routes/email.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 
+function _getCorsSettings() {
+  const originsEnv = process.env.CORS_ORIGINS ?? '';
+  const origins = originsEnv
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  if (origins.length === 0) {
+    console.warn('CORS_ORIGINS is not set — all origins are blocked by default');
+  }
+
+  const parseMethods = (env) =>
+    env ? env.split(',').map((m) => m.trim()).filter(Boolean) : ['*'];
+  const parseHeaders = (env) =>
+    env ? env.split(',').map((h) => h.trim()).filter(Boolean) : ['*'];
+
+  return {
+    origin: origins,
+    methods: parseMethods(process.env.CORS_METHODS),
+    allowedHeaders: parseHeaders(process.env.CORS_HEADERS),
+    credentials: (process.env.CORS_ALLOW_CREDENTIALS ?? 'true') === 'true',
+  };
+}
+
 const app = express();
 
+app.use(cors(_getCorsSettings()));
 app.use(express.json());
 
 app.get('/health', (req, res) => {
