@@ -32,6 +32,11 @@ const app = express();
 app.use(cors(_getCorsSettings()));
 app.use(express.json());
 
+// Root endpoint for health checks
+app.get('/', (req, res) => {
+  res.json({ status: 'ok', service: 'email-service', version: '1.0.0', timestamp: new Date().toISOString() });
+});
+
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', service: 'email-service', timestamp: new Date().toISOString() });
 });
