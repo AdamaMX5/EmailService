@@ -1,6 +1,8 @@
 import Email from '../models/Email.js';
 import { sendMail } from './mailer.service.js';
 import { reportException } from './exception.service.js';
+import { resolveSmtpConfig } from './smtpConfig.service.js';
+import { toMailPayload, transportConfigFor } from './mailPayload.js';
 
 const MAX_RETRIES = parseInt(process.env.MAX_RETRIES || '3');
 const BATCH_SIZE = parseInt(process.env.QUEUE_BATCH_SIZE || '5');
@@ -38,21 +40,16 @@ export async function processBatch() {
     if (updated) claimed.push(updated);
   }
 
-  await Promise.allSettled(claimed.map((email) => processEmail(email)));
+  // .env SMTP config wins; the DB override is only used when the .env has no SMTP host
+  const smtp = await resolveSmtpConfig();
+  const smtpConfig = transportConfigFor(smtp);
+
+  await Promise.allSettled(claimed.map((email) => processEmail(email, smtpConfig)));
 }
 
-async function processEmail(email) {
+async function processEmail(email, smtpConfig) {
   try {
-    await sendMail({
-      to: email.to,
-      cc: email.cc?.length ? email.cc : undefined,
-      bcc: email.bcc?.length ? email.bcc : undefined,
-      from: email.from,
-      replyTo: email.replyTo,
-      subject: email.subject,
-      body: email.body,
-      isHtml: email.isHtml,
-    });
+    await sendMail(toMailPayload(email), smtpConfig);
 
     await Email.findByIdAndUpdate(email._id, {
       status: 'sent',

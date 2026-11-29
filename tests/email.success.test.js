@@ -68,10 +68,10 @@ describe('GET /health', () => {
 
 // ---------------------------------------------------------------------------
 
-describe('POST /api/emails – Queue email (microservice)', () => {
+describe('POST /emails – Queue email (microservice)', () => {
   it('queues a single email and returns 201 with priority 1', async () => {
     const res = await request(app)
-      .post('/api/emails')
+      .post('/emails')
       .set('x-api-key', 'test-api-key')
       .send({ to: 'user@example.com', subject: 'Hello', body: 'World' });
 
@@ -83,7 +83,7 @@ describe('POST /api/emails – Queue email (microservice)', () => {
 
   it('queues a newsletter with priority 2', async () => {
     const res = await request(app)
-      .post('/api/emails')
+      .post('/emails')
       .set('x-api-key', 'test-api-key')
       .send({
         to: 'subscribers@example.com',
@@ -99,7 +99,7 @@ describe('POST /api/emails – Queue email (microservice)', () => {
 
   it('persists the email to MongoDB', async () => {
     await request(app)
-      .post('/api/emails')
+      .post('/emails')
       .set('x-api-key', 'test-api-key')
       .send({ to: 'stored@example.com', subject: 'Persist test', body: 'Body' });
 
@@ -111,7 +111,7 @@ describe('POST /api/emails – Queue email (microservice)', () => {
 
   it('stores optional fields (cc, bcc, metadata)', async () => {
     await request(app)
-      .post('/api/emails')
+      .post('/emails')
       .set('x-api-key', 'test-api-key')
       .send({
         to: 'main@example.com',
@@ -131,13 +131,13 @@ describe('POST /api/emails – Queue email (microservice)', () => {
 
 // ---------------------------------------------------------------------------
 
-describe('GET /api/emails – List emails (admin)', () => {
+describe('GET /emails – List emails (admin)', () => {
   it('returns all emails', async () => {
     await Email.create({ to: 'a@b.com', subject: 'S1', body: 'B1' });
     await Email.create({ to: 'c@d.com', subject: 'S2', body: 'B2' });
 
     const res = await request(app)
-      .get('/api/emails')
+      .get('/emails')
       .set('Authorization', 'Bearer any-token');
 
     expect(res.status).toBe(200);
@@ -151,7 +151,7 @@ describe('GET /api/emails – List emails (admin)', () => {
     await Email.create({ to: 'b@c.com', subject: 'S', body: 'B', status: 'pending' });
 
     const res = await request(app)
-      .get('/api/emails?status=sent')
+      .get('/emails?status=sent')
       .set('Authorization', 'Bearer any-token');
 
     expect(res.status).toBe(200);
@@ -164,7 +164,7 @@ describe('GET /api/emails – List emails (admin)', () => {
     await Email.create({ to: 'c@d.com', subject: 'S', body: 'B', type: 'single' });
 
     const res = await request(app)
-      .get('/api/emails?type=newsletter')
+      .get('/emails?type=newsletter')
       .set('Authorization', 'Bearer any-token');
 
     expect(res.status).toBe(200);
@@ -175,12 +175,12 @@ describe('GET /api/emails – List emails (admin)', () => {
 
 // ---------------------------------------------------------------------------
 
-describe('GET /api/emails/:id – Get single email (admin)', () => {
+describe('GET /emails/:id – Get single email (admin)', () => {
   it('returns the email document', async () => {
     const email = await Email.create({ to: 'x@y.com', subject: 'Find me', body: 'Here' });
 
     const res = await request(app)
-      .get(`/api/emails/${email._id}`)
+      .get(`/emails/${email._id}`)
       .set('Authorization', 'Bearer any-token');
 
     expect(res.status).toBe(200);
@@ -191,7 +191,7 @@ describe('GET /api/emails/:id – Get single email (admin)', () => {
 
 // ---------------------------------------------------------------------------
 
-describe('DELETE /api/emails/:id – Cancel pending email (admin)', () => {
+describe('DELETE /emails/:id – Cancel pending email (admin)', () => {
   it('deletes a pending email and returns 200', async () => {
     const email = await Email.create({
       to: 'cancel@test.com',
@@ -201,7 +201,7 @@ describe('DELETE /api/emails/:id – Cancel pending email (admin)', () => {
     });
 
     const res = await request(app)
-      .delete(`/api/emails/${email._id}`)
+      .delete(`/emails/${email._id}`)
       .set('Authorization', 'Bearer any-token');
 
     expect(res.status).toBe(200);

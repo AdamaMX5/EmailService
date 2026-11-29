@@ -77,18 +77,18 @@ beforeEach(async () => {
 // Microservice API Key Errors
 // ---------------------------------------------------------------------------
 
-describe('POST /api/emails – API key errors', () => {
+describe('POST /emails – API key errors', () => {
   const payload = { to: 'a@b.com', subject: 'S', body: 'B' };
 
   it('returns 401 when X-Api-Key header is missing', async () => {
-    const res = await request(app).post('/api/emails').send(payload);
+    const res = await request(app).post('/emails').send(payload);
     expect(res.status).toBe(401);
     expect(res.body.error).toBe('Unauthorized');
   });
 
   it('returns 403 when X-Api-Key is wrong', async () => {
     const res = await request(app)
-      .post('/api/emails')
+      .post('/emails')
       .set('x-api-key', 'wrong-key')
       .send(payload);
     expect(res.status).toBe(403);
@@ -100,10 +100,10 @@ describe('POST /api/emails – API key errors', () => {
 // Request Validation Errors
 // ---------------------------------------------------------------------------
 
-describe('POST /api/emails – validation errors', () => {
+describe('POST /emails – validation errors', () => {
   it('returns 400 when `to` is missing', async () => {
     const res = await request(app)
-      .post('/api/emails')
+      .post('/emails')
       .set('x-api-key', 'test-api-key')
       .send({ subject: 'S', body: 'B' });
     expect(res.status).toBe(400);
@@ -112,7 +112,7 @@ describe('POST /api/emails – validation errors', () => {
 
   it('returns 400 when `subject` is missing', async () => {
     const res = await request(app)
-      .post('/api/emails')
+      .post('/emails')
       .set('x-api-key', 'test-api-key')
       .send({ to: 'a@b.com', body: 'B' });
     expect(res.status).toBe(400);
@@ -120,7 +120,7 @@ describe('POST /api/emails – validation errors', () => {
 
   it('returns 400 when `body` is missing', async () => {
     const res = await request(app)
-      .post('/api/emails')
+      .post('/emails')
       .set('x-api-key', 'test-api-key')
       .send({ to: 'a@b.com', subject: 'S' });
     expect(res.status).toBe(400);
@@ -131,9 +131,9 @@ describe('POST /api/emails – validation errors', () => {
 // JWT Authentication Errors (real RS256 verification)
 // ---------------------------------------------------------------------------
 
-describe('GET /api/emails – JWT auth errors', () => {
+describe('GET /emails – JWT auth errors', () => {
   it('returns 401 when Authorization header is absent', async () => {
-    const res = await request(app).get('/api/emails');
+    const res = await request(app).get('/emails');
     expect(res.status).toBe(401);
     expect(res.body.message).toMatch(/Bearer token required/i);
   });
@@ -141,7 +141,7 @@ describe('GET /api/emails – JWT auth errors', () => {
   it('returns 401 when JWT is signed with the wrong private key', async () => {
     const token = makeToken({ sub: 'user', roles: ['admin'] }, wrongPrivateKey);
     const res = await request(app)
-      .get('/api/emails')
+      .get('/emails')
       .set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(401);
     expect(res.body.message).toMatch(/invalid token/i);
@@ -152,7 +152,7 @@ describe('GET /api/emails – JWT auth errors', () => {
       expiresIn: '-1s',
     });
     const res = await request(app)
-      .get('/api/emails')
+      .get('/emails')
       .set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(401);
     expect(res.body.message).toMatch(/expired/i);
@@ -160,7 +160,7 @@ describe('GET /api/emails – JWT auth errors', () => {
 
   it('returns 401 for a completely malformed token string', async () => {
     const res = await request(app)
-      .get('/api/emails')
+      .get('/emails')
       .set('Authorization', 'Bearer not.a.valid.jwt');
     expect(res.status).toBe(401);
   });
@@ -170,11 +170,11 @@ describe('GET /api/emails – JWT auth errors', () => {
 // Admin Role Errors
 // ---------------------------------------------------------------------------
 
-describe('GET /api/emails – role errors', () => {
+describe('GET /emails – role errors', () => {
   it('returns 403 when JWT role is "user" instead of "admin"', async () => {
     const token = makeToken({ sub: 'user', roles: ['user'] });
     const res = await request(app)
-      .get('/api/emails')
+      .get('/emails')
       .set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(403);
     expect(res.body.error).toBe('Forbidden');
@@ -183,7 +183,7 @@ describe('GET /api/emails – role errors', () => {
   it('returns 403 when JWT has no roles claim', async () => {
     const token = makeToken({ sub: 'user' });
     const res = await request(app)
-      .get('/api/emails')
+      .get('/emails')
       .set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(403);
   });
@@ -191,7 +191,7 @@ describe('GET /api/emails – role errors', () => {
   it('returns 403 when JWT role claim is a string instead of array (non-admin)', async () => {
     const token = makeToken({ sub: 'user', role: 'user' });
     const res = await request(app)
-      .get('/api/emails')
+      .get('/emails')
       .set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(403);
   });
@@ -201,13 +201,13 @@ describe('GET /api/emails – role errors', () => {
 // Not Found
 // ---------------------------------------------------------------------------
 
-describe('GET /api/emails/:id – not found', () => {
+describe('GET /emails/:id – not found', () => {
   it('returns 404 for a non-existent ObjectId', async () => {
     const fakeId = new mongoose.Types.ObjectId();
     const token = makeToken({ sub: 'admin', roles: ['admin'] });
 
     const res = await request(app)
-      .get(`/api/emails/${fakeId}`)
+      .get(`/emails/${fakeId}`)
       .set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(404);
     expect(res.body.error).toBe('Not Found');
@@ -218,13 +218,13 @@ describe('GET /api/emails/:id – not found', () => {
 // Conflict – cancel non-pending email
 // ---------------------------------------------------------------------------
 
-describe('DELETE /api/emails/:id – conflict errors', () => {
+describe('DELETE /emails/:id – conflict errors', () => {
   const token = () => makeToken({ sub: 'admin', roles: ['admin'] });
 
   it('returns 409 when trying to cancel a sent email', async () => {
     const email = await Email.create({ to: 'x@y.com', subject: 'S', body: 'B', status: 'sent' });
     const res = await request(app)
-      .delete(`/api/emails/${email._id}`)
+      .delete(`/emails/${email._id}`)
       .set('Authorization', `Bearer ${token()}`);
     expect(res.status).toBe(409);
     expect(res.body.error).toBe('Conflict');
@@ -238,7 +238,7 @@ describe('DELETE /api/emails/:id – conflict errors', () => {
       status: 'processing',
     });
     const res = await request(app)
-      .delete(`/api/emails/${email._id}`)
+      .delete(`/emails/${email._id}`)
       .set('Authorization', `Bearer ${token()}`);
     expect(res.status).toBe(409);
   });
@@ -246,7 +246,7 @@ describe('DELETE /api/emails/:id – conflict errors', () => {
   it('returns 409 when trying to cancel a failed email', async () => {
     const email = await Email.create({ to: 'x@y.com', subject: 'S', body: 'B', status: 'failed' });
     const res = await request(app)
-      .delete(`/api/emails/${email._id}`)
+      .delete(`/emails/${email._id}`)
       .set('Authorization', `Bearer ${token()}`);
     expect(res.status).toBe(409);
   });
