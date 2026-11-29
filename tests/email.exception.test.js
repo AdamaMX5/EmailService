@@ -33,7 +33,9 @@ const { privateKey: wrongPrivateKey } = vi.hoisted(() => {
 // Mock axios so jwtAuth fetches our test public key instead of the real server
 vi.mock('axios', () => ({
   default: {
-    get: vi.fn().mockResolvedValue({ data: testPublicKey }),
+    get: vi.fn().mockResolvedValue({
+      data: { status: 'ok', algorithm: 'RS256', public_key: testPublicKey },
+    }),
     post: vi.fn().mockResolvedValue({ data: {} }),
   },
 }));
@@ -44,7 +46,7 @@ vi.mock('../src/services/mailer.service.js', () => ({
   getTransporter: vi.fn(),
 }));
 
-process.env.API_KEY = 'test-api-key';
+process.env.API_KEY = 'test-api-key-0123456789abcdef0123456789';
 process.env.AUTH_PUBLIC_KEY_URL = 'https://mock.internal/jwt/public-key';
 
 import app from '../src/app.js';
@@ -104,7 +106,7 @@ describe('POST /emails – validation errors', () => {
   it('returns 400 when `to` is missing', async () => {
     const res = await request(app)
       .post('/emails')
-      .set('x-api-key', 'test-api-key')
+      .set('x-api-key', 'test-api-key-0123456789abcdef0123456789')
       .send({ subject: 'S', body: 'B' });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('Bad Request');
@@ -113,7 +115,7 @@ describe('POST /emails – validation errors', () => {
   it('returns 400 when `subject` is missing', async () => {
     const res = await request(app)
       .post('/emails')
-      .set('x-api-key', 'test-api-key')
+      .set('x-api-key', 'test-api-key-0123456789abcdef0123456789')
       .send({ to: 'a@b.com', body: 'B' });
     expect(res.status).toBe(400);
   });
@@ -121,7 +123,7 @@ describe('POST /emails – validation errors', () => {
   it('returns 400 when `body` is missing', async () => {
     const res = await request(app)
       .post('/emails')
-      .set('x-api-key', 'test-api-key')
+      .set('x-api-key', 'test-api-key-0123456789abcdef0123456789')
       .send({ to: 'a@b.com', subject: 'S' });
     expect(res.status).toBe(400);
   });
@@ -139,7 +141,7 @@ describe('GET /emails – JWT auth errors', () => {
   });
 
   it('returns 401 when JWT is signed with the wrong private key', async () => {
-    const token = makeToken({ sub: 'user', roles: ['admin'] }, wrongPrivateKey);
+    const token = makeToken({ sub: 'user', roles: ['ADMIN'] }, wrongPrivateKey);
     const res = await request(app)
       .get('/emails')
       .set('Authorization', `Bearer ${token}`);
@@ -148,7 +150,7 @@ describe('GET /emails – JWT auth errors', () => {
   });
 
   it('returns 401 with "Token expired" message for an expired JWT', async () => {
-    const token = makeToken({ sub: 'user', roles: ['admin'] }, testPrivateKey, {
+    const token = makeToken({ sub: 'user', roles: ['ADMIN'] }, testPrivateKey, {
       expiresIn: '-1s',
     });
     const res = await request(app)
@@ -171,7 +173,7 @@ describe('GET /emails – JWT auth errors', () => {
 // ---------------------------------------------------------------------------
 
 describe('GET /emails – role errors', () => {
-  it('returns 403 when JWT role is "user" instead of "admin"', async () => {
+  it('returns 403 when JWT role is "user" instead of "ADMIN"', async () => {
     const token = makeToken({ sub: 'user', roles: ['user'] });
     const res = await request(app)
       .get('/emails')
@@ -204,7 +206,7 @@ describe('GET /emails – role errors', () => {
 describe('GET /emails/:id – not found', () => {
   it('returns 404 for a non-existent ObjectId', async () => {
     const fakeId = new mongoose.Types.ObjectId();
-    const token = makeToken({ sub: 'admin', roles: ['admin'] });
+    const token = makeToken({ sub: 'admin', roles: ['ADMIN'] });
 
     const res = await request(app)
       .get(`/emails/${fakeId}`)
@@ -219,7 +221,7 @@ describe('GET /emails/:id – not found', () => {
 // ---------------------------------------------------------------------------
 
 describe('DELETE /emails/:id – conflict errors', () => {
-  const token = () => makeToken({ sub: 'admin', roles: ['admin'] });
+  const token = () => makeToken({ sub: 'admin', roles: ['ADMIN'] });
 
   it('returns 409 when trying to cancel a sent email', async () => {
     const email = await Email.create({ to: 'x@y.com', subject: 'S', body: 'B', status: 'sent' });
@@ -257,7 +259,7 @@ describe('DELETE /emails/:id – conflict errors', () => {
 // ---------------------------------------------------------------------------
 
 describe('POST /admin/emails – validation errors', () => {
-  const token = () => makeToken({ sub: 'admin', roles: ['admin'] });
+  const token = () => makeToken({ sub: 'admin', roles: ['ADMIN'] });
 
   it('returns 400 when `to` is missing', async () => {
     const res = await request(app)
@@ -277,7 +279,7 @@ describe('POST /admin/emails – validation errors', () => {
 });
 
 describe('PUT /admin/settings/:key – validation errors', () => {
-  const token = () => makeToken({ sub: 'admin', roles: ['admin'] });
+  const token = () => makeToken({ sub: 'admin', roles: ['ADMIN'] });
 
   it('returns 400 when `value` is missing', async () => {
     const res = await request(app)
@@ -290,7 +292,7 @@ describe('PUT /admin/settings/:key – validation errors', () => {
 });
 
 describe('DELETE /admin/settings/:key – not found', () => {
-  const token = () => makeToken({ sub: 'admin', roles: ['admin'] });
+  const token = () => makeToken({ sub: 'admin', roles: ['ADMIN'] });
 
   it('returns 404 for a non-existent key', async () => {
     const res = await request(app)

@@ -23,12 +23,13 @@ export async function reportException(error, context = {}, ignore = false) {
 
   const tasks = [];
 
-  if (process.env.EXCEPTION_SERVICE_URL) {
+  // Dedicated outbound key: never forward our own inbound API key to another service
+  if (process.env.EXCEPTION_SERVICE_URL && process.env.EXCEPTION_SERVICE_API_KEY) {
     tasks.push(
       axios
         .post(process.env.EXCEPTION_SERVICE_URL, report, {
           headers: {
-            'x-api-key': process.env.API_KEY,
+            'x-api-key': process.env.EXCEPTION_SERVICE_API_KEY,
             'Content-Type': 'application/json',
           },
           timeout: 5000,

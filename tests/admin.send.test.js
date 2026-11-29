@@ -9,7 +9,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 
 vi.mock('../src/middleware/jwtAuth.js', () => ({
   jwtAuth: vi.fn((req, res, next) => {
-    req.user = { sub: 'admin-user-1', roles: ['admin'] };
+    req.user = { sub: 'admin-user-1', roles: ['ADMIN'] };
     next();
   }),
   fetchPublicKey: vi.fn().mockResolvedValue('mock-public-key'),
@@ -25,7 +25,7 @@ vi.mock('../src/services/exception.service.js', () => ({
   reportException: vi.fn().mockResolvedValue(undefined),
 }));
 
-process.env.API_KEY = 'test-api-key';
+process.env.API_KEY = 'test-api-key-0123456789abcdef0123456789';
 
 import app from '../src/app.js';
 import Email from '../src/models/Email.js';

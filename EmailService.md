@@ -5,8 +5,9 @@
 E-Mail-Versand (Queue-basiert) und IMAP-Empfang.
 
 **Auth-Varianten:**
-- **API-Key** — `X-API-Key` Header; nur für interne Microservice-zu-Microservice-Aufrufe
-- **JWT Admin** — gültiges JWT mit Rolle `admin`
+- **API-Key** — `X-API-Key` Header; nur für interne Microservice-zu-Microservice-Aufrufe. Ein eigener Key pro aufrufendem Service über Env-Variablen `INTERNAL_API_KEY_<SERVICENAME>` (z. B. `INTERNAL_API_KEY_GIT_SERVICE`), konstant-zeitiger Vergleich. Der alte geteilte `API_KEY` wird übergangsweise noch akzeptiert (Caller `legacy`) — deprecated.
+- **JWT Admin** — gültiges RS256-JWT mit Rolle `ADMIN` (wie vom AuthService vergeben). Der Public Key wird beim Start aus dem Feld `public_key` von `GET /jwt/public-key` geladen (1 h Cache, Timeout 5 s); ist er nicht verfügbar → `503`.
+- **Ausgehend an den ExceptionService** wird ein eigener Key `EXCEPTION_SERVICE_API_KEY` gesendet (nie der eigene eingehende Key); ohne diesen Key werden keine Reports gesendet.
 
 ---
 
@@ -29,7 +30,7 @@ E-Mail-Versand (Queue-basiert) und IMAP-Empfang.
 
 ## Admin — E-Mail-Verwaltung
 
-> Alle `/admin`- und `GET/DELETE /emails`-Endpunkte erfordern ein JWT mit Rolle `admin`.
+> Alle `/admin`- und `GET/DELETE /emails`-Endpunkte erfordern ein JWT mit Rolle `ADMIN`.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|

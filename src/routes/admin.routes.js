@@ -25,7 +25,7 @@ import {
 
 const router = Router();
 
-// All admin routes require a valid JWT with the 'admin' role
+// All admin routes require a valid JWT with the 'ADMIN' role
 router.use(jwtAuth, requireAdmin);
 
 /**

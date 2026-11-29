@@ -14,7 +14,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 // Mock jwtAuth to always pass with an admin user
 vi.mock('../src/middleware/jwtAuth.js', () => ({
   jwtAuth: vi.fn((req, res, next) => {
-    req.user = { sub: 'admin-user-1', roles: ['admin'] };
+    req.user = { sub: 'admin-user-1', roles: ['ADMIN'] };
     next();
   }),
   fetchPublicKey: vi.fn().mockResolvedValue('mock-public-key'),
@@ -32,7 +32,7 @@ vi.mock('../src/services/exception.service.js', () => ({
   reportException: vi.fn().mockResolvedValue(undefined),
 }));
 
-process.env.API_KEY = 'test-api-key';
+process.env.API_KEY = 'test-api-key-0123456789abcdef0123456789';
 
 import app from '../src/app.js';
 import Email from '../src/models/Email.js';
@@ -72,7 +72,7 @@ describe('POST /emails – Queue email (microservice)', () => {
   it('queues a single email and returns 201 with priority 1', async () => {
     const res = await request(app)
       .post('/emails')
-      .set('x-api-key', 'test-api-key')
+      .set('x-api-key', 'test-api-key-0123456789abcdef0123456789')
       .send({ to: 'user@example.com', subject: 'Hello', body: 'World' });
 
     expect(res.status).toBe(201);
@@ -84,7 +84,7 @@ describe('POST /emails – Queue email (microservice)', () => {
   it('queues a newsletter with priority 2', async () => {
     const res = await request(app)
       .post('/emails')
-      .set('x-api-key', 'test-api-key')
+      .set('x-api-key', 'test-api-key-0123456789abcdef0123456789')
       .send({
         to: 'subscribers@example.com',
         subject: 'Monthly Newsletter',
@@ -100,7 +100,7 @@ describe('POST /emails – Queue email (microservice)', () => {
   it('persists the email to MongoDB', async () => {
     await request(app)
       .post('/emails')
-      .set('x-api-key', 'test-api-key')
+      .set('x-api-key', 'test-api-key-0123456789abcdef0123456789')
       .send({ to: 'stored@example.com', subject: 'Persist test', body: 'Body' });
 
     const doc = await Email.findOne({ to: 'stored@example.com' });
@@ -112,7 +112,7 @@ describe('POST /emails – Queue email (microservice)', () => {
   it('stores optional fields (cc, bcc, metadata)', async () => {
     await request(app)
       .post('/emails')
-      .set('x-api-key', 'test-api-key')
+      .set('x-api-key', 'test-api-key-0123456789abcdef0123456789')
       .send({
         to: 'main@example.com',
         cc: ['copy@example.com'],
